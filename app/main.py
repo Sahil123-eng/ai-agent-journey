@@ -16,21 +16,21 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 # Mount frontend static files
+app = FastAPI(title="AI Employee Agent")
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+
 app.mount(
     "/static",
     StaticFiles(directory=str(STATIC_DIR)),
     name="static"
 )
 
-# Existing Employee CRUD routes
 app.include_router(employee_routes.router)
-app.include_router(code_generator_routes.router)
-
-# Policy XML Formatter
-app.include_router(policy_routes.router)
-
-# Existing Gemini AI routes
 app.include_router(ai_routes.router)
+app.include_router(code_generator_routes.router)
+app.include_router(policy_routes.router)
 
 
 @app.get("/")
