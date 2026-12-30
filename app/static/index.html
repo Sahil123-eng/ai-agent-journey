@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Policy XML Formatter</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            color: #1f2937;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .row > div {
+            flex: 1;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .download {
+            background: #15803d;
+        }
+
+        pre {
+            background: #111827;
+            color: #d1fae5;
+            padding: 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #resultSection {
+            display: none;
+            margin-top: 25px;
+        }
+
+        #message {
+            margin-top: 15px;
+            color: #dc2626;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Policy XML Formatter</h2>
+
+    <p>Convert your input data into XML format.</p>
+
+    <label>Input Type</label>
+
+    <select id="inputType" onchange="changeInputType()">
+        <option value="text">Text</option>
+        <option value="json">JSON</option>
+        <option value="xml">XML</option>
+        <option value="csv">CSV</option>
+        <option value="excel">Excel</option>
+    </select>
+
+    <div class="row">
+
+        <div>
+            <label>Root Tag</label>
+            <input type="text" id="rootTag" value="CSAES">
+        </div>
+
+        <div>
+            <label>Record Tag</label>
+            <input type="text" id="recordTag" value="POLICY">
+        </div>
+
+    </div>
+
+    <div id="manualSection">
+
+        <label>Manual Input</label>
+
+        <textarea id="manualInput"
+            placeholder="Enter your policy numbers or input data"></textarea>
+
+    </div>
+
+    <div id="fileSection" class="hidden">
+
+        <label>Upload Excel File</label>
+
+        <input type="file" id="fileInput" accept=".xlsx">
+
+        <label>Excel Column Name</label>
+
+        <input type="text" id="columnName" value="POLICY">
+
+    </div>
+
+    <button onclick="generateXML()">
+        Generate XML
+    </button>
+
+    <p id="message"></p>
+
+    <div id="resultSection">
+
+        <h3>Generated XML</h3>
+
+        <p id="recordCount"></p>
+
+        <pre id="xmlOutput"></pre>
+
+        <button class="download" onclick="downloadXML()">
+            Download XML
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+let generatedXML = "";
+
+function changeInputType() {
+
+    const type = document.getElementById("inputType").value;
+
+    const manual = document.getElementById("manualSection");
+    const file = document.getElementById("fileSection");
+
+    if (type === "excel") {
+
+        manual.classList.add("hidden");
+        file.classList.remove("hidden");
+
+    } else {
+
+        manual.classList.remove("hidden");
+        file.classList.add("hidden");
+
+    }
+
+}
+
+async function generateXML() {
+
+    const type = document.getElementById("inputType").value;
+
+    const formData = new FormData();
+
+    formData.append("input_type", type);
+
+    formData.append(
+        "root_tag",
+        document.getElementById("rootTag").value
+    );
+
+    formData.append(
+        "record_tag",
+        document.getElementById("recordTag").value
+    );
+
+    if (type === "excel") {
+
+        const file = document.getElementById("fileInput").files[0];
+
+        if (!file) {
+            alert("Please upload an Excel file");
+            return;
+        }
+
+        formData.append("file", file);
+
+        formData.append(
+            "column_name",
+            document.getElementById("columnName").value
+        );
+
+    } else {
+
+        const input = document.getElementById("manualInput").value;
+
+        if (!input.trim()) {
+            alert("Please enter input data");
+            return;
+        }
+
+        formData.append("manual_input", input);
+
+    }
+
+    const message = document.getElementById("message");
+
+    message.style.color = "#2563eb";
+    message.innerText = "Generating XML...";
+
+    document.getElementById("resultSection").style.display = "none";
+
+    try {
+
+        const response = await fetch(
+            "/formatter/generate-xml",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || "Unable to generate XML");
+        }
+
+        generatedXML = result.xml;
+
+        document.getElementById("xmlOutput").textContent =
+            generatedXML;
+
+        document.getElementById("recordCount").innerText =
+            "Total Records: " + result.total_records;
+
+        document.getElementById("resultSection").style.display =
+            "block";
+
+        message.style.color = "green";
+        message.innerText = "XML generated successfully!";
+
+    } catch (error) {
+
+        message.style.color = "red";
+        message.innerText = error.message;
+
+    }
+
+}
+
+function downloadXML() {
+
+    if (!generatedXML) {
+        alert("Generate XML first");
+        return;
+    }
+
+    const blob = new Blob(
+        [generatedXML],
+        { type: "application/xml;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "policy_output.xml";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+}
+
+</script>
+
+</body>
+</html>
