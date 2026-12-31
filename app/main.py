@@ -9,6 +9,7 @@ from app.routes import employee_routes, ai_routes
 from app.routes import code_generator_routes
 from app.routes import policy_routes
 
+
 app = FastAPI(title="AI Employee Agent")
 
 # Static folder path: app/static
@@ -16,10 +17,8 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 # Mount frontend static files
-app = FastAPI(title="AI Employee Agent")
 
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
+
 
 app.mount(
     "/static",
